@@ -89,3 +89,16 @@
 
     * According to the Overview
         * UUIDv7 is generally the superior primary key choice for modern SQL databases like PostgreSQL and MySQL, though it requres special handling in Microsoft SQL Server. It also bridges the gap between traditional auto-incrementing integers (INT/BIGINT) and random UUIDs(UUIDv4) by combining a 48-bit Unix millisecond timestamp with random bits.
+
+* __DDL vs SQL__
+    * SQL commands are fundamental building blocks used to perform given operations on database. The operations incldue queries of daata. Creating a table, adding data to tables, dropping the table, modifying the table and setting permssions for users. SQL Commands are mainly categorized into five categories:
+        1. DDL - Data Definition Language
+            * DDL consists of SQL commands that can be used for defining altering and deleting database structures such as tables, indexes and schemas. It simply deals with descriptions of the database schema and is used to create and modify the strucutre of database objects in the database.
+    1. DQL - Data Query Language
+        * DQL is used to fetch data from the database. The main command is SELECT, which retrieves records based on the query. The output is returned as a result set (a temporary table) that can be viewed or used in applications.
+    1. DML - Data Manipulation Language
+        * DML commands are used to manipulate the data stored in database tables. With DML, you insert new records, update existing ones, delete unwated data or retrieve information.
+    1. DCL - Data Control Language
+        * DCL includes commands such as GRANT and REVOKE which mainly deal with the rights, permissions and other controls of the database system. These commands are used to control access to data in the database by granting or revoking permissions.
+    1. TCL - Transaction Control Language
+        * Transactions group a set of tasks into a single execution unit. Each transaction begins with a specific task and ends when all the tasks in the group are successfully completed. If any of the tasks fail, transaction fails. Therefore, a transaction has only two results: success or failure.

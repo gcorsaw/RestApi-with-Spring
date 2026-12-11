@@ -33,7 +33,7 @@ public class Gift{
 	}
 
 	public Double getPrice(){
-		return price
+		return price;
 	}
 
 	public void setPrice(Double price){

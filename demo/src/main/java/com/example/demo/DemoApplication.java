@@ -34,7 +34,7 @@ public class DemoApplication {
 	}
 
 	@PostMapping("/users")
-	public ResponseEntity<?> createUser(@ResponseBody Map<String, String> payload){
+	public ResponseEntity<?> createUser(@RequestBody Map<String, String> payload){
 		Integer accountId = addUser(
 			payload.get("user_account"),
 			payload.get("user_password"),
@@ -47,8 +47,8 @@ public class DemoApplication {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Failed to create user"));
 	}
 
-	private boolean addUser(String userAccount, String passwordHash, String username) {
-		String sql = "INSERT INTO user_account (user_account, user_password, username) VALUES (?, ?, ?)";
+	private Integer addUser(String userAccount, String passwordHash, String username) {
+		String sql = "INSERT INTO user_account (user_account, user_password, username) VALUES (?, ?, ?) RETURNING account_id";
 
 		try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
 			PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -57,13 +57,15 @@ public class DemoApplication {
 			pstmt.setString(2, passwordHash);
 			pstmt.setString(3, username);
 
-			int rowsAffected = pstmt.executeUpdate();
-			return rowsAffected > 0;
-
+			try (ResultSet rs = pstmt.executeQuery()) {
+				if (rs.next()) {
+					return rs.getInt("account_id");
+				}
+			}
 		} catch (SQLException e) {
 			e.printStackTrace();
-			return false;
 		}
+		return null;
 	}
 
 	@PostMapping("/recipients")
@@ -112,8 +114,9 @@ public class DemoApplication {
             (String) payload.get("gift_size")
 		);
 		if (giftId != null){
-			return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("gift_id"))
+			return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("gift_id", giftId));
 		}
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Failed to add gift"));
 	}
 
 	private Integer addGift(int accountId, int recipientId, String giftName, String giftUrl, 
@@ -174,13 +177,13 @@ public class DemoApplication {
 						gift.put("gift_color", result.getString("gift_color"));
 						gift.put("gift_size", result.getString("gift_size"));
 						gift.put("recipient_name", result.getString("recipient_name"));
-						gift.add(gift);
+						gifts.add(gift);
 					}
 				}
 		} catch (SQLException e){
 			e.printStackTrace();
 		}
-		return gifts;
+		return ResponseEntity.ok(gifts);
 	}
 
 	@PutMapping("/gifts/{giftId}")

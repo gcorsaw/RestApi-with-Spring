@@ -126,3 +126,6 @@
     * __Conclusion__
         * DDL and DML are fundamental to working with SQL databases. DDL helps you build and maintain the structures tht hold information, while DML allows you to work with the information itself.
         * As you develop your SQL skills, understanding when to use each command will help you write clearer queries, manage data more safely, and work more confidently with relational databases. Whether you are building a database from scratch or analyzing existing business data, both concepts will remain essential.
+
+* __Notes for Project__
+    * To perform PostgreSQL in Ubuntu, we would need to perform the command of `sudo -i -u postgres psql`, it'll then ask for a password of the user of Ubuntu, in this case it'll ask for my standard login password for Ubuntu. Ensure that we have the tables created, copy and paste the create table commands into the Ubuntu terminal using the psql that is currently running in the terminal.

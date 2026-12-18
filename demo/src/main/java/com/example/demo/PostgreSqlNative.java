@@ -1,83 +1,32 @@
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
+import java.util.Arrays;
+import java.util.Properties;
 
-public class SqlFileExecutor {
+public class NativePostgres{
+    String url = "jdbc:postgresql://localhost:8082/gifts_registry";
+    String username = "postgres";
+    String password = "mysecretpassword";
+    Connection connect = DriverManager.getConnection(url, username, password);
 
-    /**
-     * Executes a .sql file using JDBC.
-     * @return null if successful, or a detailed error message string if an error occurs.
-     */
-    public static String executeSqlFile(String url, String user, String password, String filePath) {
-        String sqlContent;
+    Statement statement = connect.createStatement();
+    ResultSet sqlResults = statement.executeQuery("SELECT * FROM gift;");
+
+    while(sqlResults.next()){
+        Systems.out.println(sqlResults.getString("recipient_name") + " - " + sqlResults.getInt("account_id"));
+    }
+    String sqlStatement = "INSERT INTO gift(account_id, recipient_id, gift_name, gift_url, requested_gift_amount, cost_of_gift, 
+    gift_color, gift_size)";
+    PreparedStatement prepareStatement = connect.prepareStatement(sql);
+    prepareStatement.int(1, 1);
+    prepareStatement.int(2,1);
+    prepareStatement.string(3, "Toy car");
+    prepareStatement.string(4, "Test URL");
+    prepareStatement.int(5, 1);
+    prepareStatement.float(6, 19.99);
+    prepareStatement.string(7, "Navy Blue");
+    prepareStatement.string(8, "24 inches");
+
+    // public ResultSet resultSQL(String sqlStatement){
         
-        // 1. Read the alternate SQL file
-        try {
-            sqlContent = Files.readString(Paths.get(filePath));
-        } catch (IOException e) {
-            return "File Read Error: Could not read file at " + filePath + " -> " + e.getMessage();
-        }
-
-        // 2. Connect and execute inside a transaction
-        try (Connection conn = DriverManager.getConnection(url, user, password)) {
-            conn.setAutoCommit(false); // Start transaction
-
-            String[] queries = sqlContent.split(";");
-            
-            try (Statement stmt = conn.createStatement()) {
-                for (int i = 0; i < queries.length; i++) {
-                    String query = queries[i].trim();
-                    if (query.isEmpty()) {
-                        continue;
-                    }
-                    
-                    try {
-                        stmt.execute(query);
-                    } catch (SQLException queryEx) {
-                        // Roll back all previous queries in the file if one fails
-                        conn.rollback();
-                        return String.format(
-                            "SQL Error at statement #%d [SQLState: %s]: %s\nFailed Query: %s",
-                            (i + 1),
-                            queryEx.getSQLState(),
-                            queryEx.getMessage(),
-                            query
-                        );
-                    }
-                }
-                
-                // Commit all changes only if every query succeeded
-                conn.commit();
-                return null; // No errors present
-                
-            } catch (SQLException e) {
-                conn.rollback();
-                return "Execution Error: " + e.getMessage();
-            }
-
-        } catch (SQLException connEx) {
-            return "Database Connection Error [SQLState: " + connEx.getSQLState() + "]: " + connEx.getMessage();
-        }
-    }
-
-    public static void main(String[] args) {
-        String url = "jdbc:postgresql://localhost:5432/your_database";
-        String user = "postgres";
-        String password = "your_password";
-        String filePath = "path/to/your_script.sql";
-
-        String error = executeSqlFile(url, user, password, filePath);
-
-        if (error != null) {
-            System.err.println("Execution failed!");
-            System.err.println(error);
-            System.exit(1); // Exit with a non-zero status code to signal an error
-        } else {
-            System.out.println("SQL file executed cleanly with 0 errors.");
-        }
-    }
+    // }
 }

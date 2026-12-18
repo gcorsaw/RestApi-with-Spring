@@ -25,6 +25,15 @@ public class NativePostgres{
     prepareStatement.float(6, 19.99);
     prepareStatement.string(7, "Navy Blue");
     prepareStatement.string(8, "24 inches");
+    prepareStatement.executeUpdate();
+
+    statement.executeUpdate("UPDATE gift SET gift_name = 'Toy Boat' WHERE recipient_id = 1");
+
+    statement.executeUpdate("DELETE FROM gift WHERE recipient_id = 1");
+
+    sqlResults.close();
+    statement.close();
+    connect.close();
 
     // public ResultSet resultSQL(String sqlStatement){
         

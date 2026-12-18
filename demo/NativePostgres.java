@@ -1,83 +1,86 @@
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
+package com.example.demo;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
-public class SqlFileExecutor {
+public class NativePostgres{
+    private final String url;
+    private final String username;
+    private final String password;
+    
+    public NativePostgres(String url, String username, String password){
+        this.url = url;
+        this.username = username;
+        this.password = password;
+    }
+    public static class QueryResult{
+        public final List<Map<String, Object>> rows = new ArrayList<>();
+        public int updateCounter = -1;
+        public String error = null;
 
-    /**
-     * Executes a .sql file using JDBC.
-     * @return null if successful, or a detailed error message string if an error occurs.
-     */
-    public static String executeSqlFile(String url, String user, String password, String filePath) {
-        String sqlContent;
-        
-        // 1. Read the alternate SQL file
-        try {
-            sqlContent = Files.readString(Paths.get(filePath));
-        } catch (IOException e) {
-            return "File Read Error: Could not read file at " + filePath + " -> " + e.getMessage();
-        }
-
-        // 2. Connect and execute inside a transaction
-        try (Connection conn = DriverManager.getConnection(url, user, password)) {
-            conn.setAutoCommit(false); // Start transaction
-
-            String[] queries = sqlContent.split(";");
-            
-            try (Statement stmt = conn.createStatement()) {
-                for (int i = 0; i < queries.length; i++) {
-                    String query = queries[i].trim();
-                    if (query.isEmpty()) {
-                        continue;
-                    }
-                    
-                    try {
-                        stmt.execute(query);
-                    } catch (SQLException queryEx) {
-                        // Roll back all previous queries in the file if one fails
-                        conn.rollback();
-                        return String.format(
-                            "SQL Error at statement #%d [SQLState: %s]: %s\nFailed Query: %s",
-                            (i + 1),
-                            queryEx.getSQLState(),
-                            queryEx.getMessage(),
-                            query
-                        );
-                    }
-                }
-                
-                // Commit all changes only if every query succeeded
-                conn.commit();
-                return null; // No errors present
-                
-            } catch (SQLException e) {
-                conn.rollback();
-                return "Execution Error: " + e.getMessage();
-            }
-
-        } catch (SQLException connEx) {
-            return "Database Connection Error [SQLState: " + connEx.getSQLState() + "]: " + connEx.getMessage();
+        public boolean hasError(){
+            return error != null;
         }
     }
 
-    public static void main(String[] args) {
-        String url = "jdbc:postgresql://localhost:5432/your_database";
-        String user = "postgres";
-        String password = "your_password";
-        String filePath = "path/to/your_script.sql";
+    public QueryResult execute(String sql){
+        return run(sql);
+    }
 
-        String error = executeSqlFile(url, user, password, filePath);
+    public QueryResult execute(String sql, Object ... params){
+        return run(sql, params);
+    }
 
-        if (error != null) {
-            System.err.println("Execution failed!");
-            System.err.println(error);
-            System.exit(1); // Exit with a non-zero status code to signal an error
-        } else {
-            System.out.println("SQL file executed cleanly with 0 errors.");
+    private QueryResult run(String sql, Object ... params){
+        QueryResult result = new QueryResult();
+
+        try(Connection connect = DriverManager.getConnection(url, username, password); 
+        PreparedStatement preparedStatement = connect.prepareStatement(sql)){
+            for(int i = 0; i < params.length; i++){
+                preparedStatement.setObject(i + 1, params[i]);
+            }
+
+            boolean returnResultSet = preparedStatement.execute();
+
+            if (returnResultSet){
+                try(ResultSet resultSet = preparedStatement.getResultSet()){
+                    ResultSetMetaData metaData = resultSet.getMetaData();
+                    int columns = metaData.getColumnCount();
+                    while (resultSet.next()){
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        for (int c = 1; c <= columns; c++){
+                            row.put(metaData.getColumnLabel(c), resultSet.getObject(c));
+                        }
+                        result.rows.add(row);
+                    }
+                }
+            } else{
+                result.updateCounter = preparedStatement.getUpdateCount();
+            }
+        } catch (SQLException e){
+            result.error = "SQL Error [SQLState: " + e.getSQLState() + "]: " + e.getMessage();
         }
+        return result;
+    }
+
+    public static void main(String[] args){
+        NativePostgres db = new NativePostgres(
+            "jdbc:postgresql://localhost:5432/gifts_registry", "postgres", "mysecretpassword");
+        QueryResult queryResult = db.execute(
+            "SELECT r.recipient_name, g.account_id FROM gift g " + "JOIN gift_recipient r ON r.recipient_id = g.recipient_id"
+        );
+        if(queryResult.hasError()){
+            System.err.println(queryResult.error);
+            System.exit(1);
+        }
+        queryResult.rows.forEach(System.out::println);
     }
 }

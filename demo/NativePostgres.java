@@ -21,6 +21,7 @@ public class NativePostgres{
         this.username = username;
         this.password = password;
     }
+    
     public static class QueryResult{
         public final List<Map<String, Object>> rows = new ArrayList<>();
         public int updateCounter = -1;

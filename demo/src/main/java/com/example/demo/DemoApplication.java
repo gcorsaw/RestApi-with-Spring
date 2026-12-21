@@ -11,14 +11,20 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Value;
 
 @SpringBootApplication
 @RestController
 public class DemoApplication {
 
-	private static final String URL = "jdbc:postgresql://localhost:8081/gifts_registry";
-	private static final String USER = "Test User";
-	private static final String PASSWORD = "TestPassword";
+	@Value("${spring.datasource.url}")
+	private String URL;
+
+	@Value("${spring.datasource.username}")
+	private String USER;
+
+	@Value("${spring.datasource.password}")
+	private String PASSWORD;
 
 	public static void main(String[] args) {
 		SpringApplication.run(DemoApplication.class, args);
